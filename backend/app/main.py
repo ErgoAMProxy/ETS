@@ -1,4 +1,4 @@
-
+from app.routers.equipment import router as equipment_router
 from fastapi import FastAPI
 
 # Создаём приложение ETS
@@ -7,7 +7,7 @@ app = FastAPI(
     description="Система учёта и управления оборудованием",
     version="0.1.0"
 )
-
+app.include_router(equipment_router)
 
 @app.get("/")
 def root():
