@@ -39,7 +39,7 @@ class Employee(Base):
 
     __table_args__ = (
         CheckConstraint("length(trim(full_name)) > 0", name="chk_employee_full_name_nonempty"),
-        CheckConstraint("position('@' in email) > 1", name="chk_employee_email_valid"),
+        CheckConstraint("length(email) > 3 AND email LIKE '%@%.%'", name="chk_employee_email_valid"),
     )
 
 
