@@ -15,7 +15,7 @@ from app.main import app  # noqa: E402
 
 TEST_DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
-    "postgresql+psycopg://ets_user:ets_pass@localhost:5432/ets_test",
+    "postgresql+psycopg2://ets_user:ets_pass@localhost:5432/ets_test",
 )
 test_engine = create_engine(TEST_DATABASE_URL, echo=False, future=True)
 TestingSessionLocal = sessionmaker(bind=test_engine, autoflush=False, autocommit=False)
