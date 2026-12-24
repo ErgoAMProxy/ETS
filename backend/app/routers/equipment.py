@@ -1,57 +1,87 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from app.database import get_db
+from app.models import (
+    Equipment,
+    EquipmentCondition,
+    EquipmentHistory,
+    EquipmentStatus,
+)
+from app.schemas import EquipmentCreate, EquipmentRead
 
 router = APIRouter(
     prefix="/equipment",
-    tags=["Оборудование"]
+    tags=["Оборудование"],
 )
 
 
-# Временная модель оборудования
-class Equipment(BaseModel):
-    inventory_number: str
-    name: str
-    category: str
-    condition: str
-    status: str = "available"
+@router.get("/", response_model=list[EquipmentRead])
+def get_equipment(db: Session = Depends(get_db)):
+    return db.query(Equipment).order_by(Equipment.id).all()
 
 
-# Временное хранилище
-equipment_db: list[Equipment] = []
+@router.get("/{inventory_number}", response_model=EquipmentRead)
+def get_equipment_by_inventory(
+    inventory_number: str, db: Session = Depends(get_db)
+):
+    item = (
+        db.query(Equipment)
+        .filter(Equipment.inventory_number == inventory_number)
+        .first()
+    )
+    if not item:
+        raise HTTPException(status_code=404, detail="Оборудование не найдено")
+    return item
 
 
-# Получить список оборудования
-@router.get("/")
-def get_equipment():
-    return equipment_db
+@router.post("/", response_model=EquipmentRead, status_code=201)
+def add_equipment(item: EquipmentCreate, db: Session = Depends(get_db)):
+    # Проверка уникальности инвентарного номера
+    if (
+        db.query(Equipment)
+        .filter(Equipment.inventory_number == item.inventory_number)
+        .first()
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Такой инвентарный номер уже существует",
+        )
 
+    # Проверка ссылочной целостности справочников
+    if (
+        not db.query(EquipmentStatus)
+        .filter(EquipmentStatus.id == item.current_status_id)
+        .first()
+    ):
+        raise HTTPException(
+            status_code=400, detail="Неверный статус оборудования"
+        )
 
-# Получить оборудование по инвентарному номеру
-@router.get("/{inventory_number}")
-def get_equipment_by_inventory(inventory_number: str):
-    for item in equipment_db:
-        if item.inventory_number == inventory_number:
-            return item
+    if (
+        not db.query(EquipmentCondition)
+        .filter(EquipmentCondition.id == item.current_condition_id)
+        .first()
+    ):
+        raise HTTPException(
+            status_code=400, detail="Неверное состояние оборудования"
+        )
 
-    raise HTTPException(
-        status_code=404,
-        detail="Оборудование не найдено"
+    # Создание записи оборудования
+    eq = Equipment(**item.model_dump())
+    db.add(eq)
+    db.flush()  # получаем eq.id до commit
+
+    # Запись в историю операций
+    db.add(
+        EquipmentHistory(
+            equipment_id=eq.id,
+            operation="CREATE",
+            condition_id=item.current_condition_id,
+            comment="Добавлено в реестр",
+        )
     )
 
-
-# Добавить оборудование
-@router.post("/")
-def add_equipment(item: Equipment):
-    for existing in equipment_db:
-        if existing.inventory_number == item.inventory_number:
-            raise HTTPException(
-                status_code=409,
-                detail="Такой инвентарный номер уже существует"
-            )
-
-    equipment_db.append(item)
-    return {
-        "message": "Оборудование добавлено",
-        "equipment": item
-    }
+    db.commit()
+    db.refresh(eq)
+    return eq
