@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>ETS — Учёт оборудования</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="/site">
+      <span class="brand-mark">E</span>
+      <span><b>equiptrack</b><small>УЧЁТ ОБОРУДОВАНИЯ</small></span>
+    </a>
+    <div class="workspace-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+    <nav class="side-nav" aria-label="Основная навигация">
+      <a class="nav-link active" href="#overview"><span class="nav-icon">▦</span>Обзор</a>
+      <a class="nav-link" href="#equipment"><span class="nav-icon">▣</span>Оборудование</a>
+      <a class="nav-link" href="#equipment"><span class="nav-icon">♙</span>Сотрудники <em>скоро</em></a>
+      <a class="nav-link" href="#equipment"><span class="nav-icon">↔</span>Выдача и возврат <em>скоро</em></a>
+      <a class="nav-link" href="#equipment"><span class="nav-icon">◷</span>История <em>скоро</em></a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="help-card"><span class="help-icon">?</span><b>Нужна помощь?</b><p>Разделы системы будут подключаться по мере готовности API.</p></div>
+      <div class="profile-row"><div class="avatar">А</div><div><b>Администратор</b><small>Рабочее пространство</small></div><span class="profile-dots">•••</span></div>
+    </div>
+  </aside>
+
+  <main class="main-area" id="overview">
+    <header class="topbar">
+      <div class="breadcrumbs">Рабочее пространство <span>/</span> <b>Обзор</b></div>
+      <div class="topbar-right"><span class="system-pill"><i></i><span id="connectionLabel">Проверяем сервер</span></span><div class="top-avatar">А</div></div>
+    </header>
+
+    <section class="page-content">
+      <div class="page-heading">
+        <div><div class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</div><h1>Обзор</h1><p>Сводная информация об оборудовании организации.</p></div>
+        <button class="button button-primary" id="openCreate"><span>＋</span> Добавить оборудование</button>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card"><div class="stat-top"><span>Всего единиц</span><span class="stat-symbol blue">▣</span></div><strong id="totalEquipment">—</strong><small>В реестре оборудования</small></article>
+        <article class="stat-card"><div class="stat-top"><span>В наличии</span><span class="stat-symbol green">✓</span></div><strong id="availableEquipment">—</strong><small>Готово к использованию</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Выдано</span><span class="stat-symbol violet">↗</span></div><strong id="issuedEquipment">—</strong><small>Закреплено за сотрудниками</small></article>
+        <article class="stat-card"><div class="stat-top"><span>На ремонте</span><span class="stat-symbol orange">⚒</span></div><strong id="repairEquipment">—</strong><small>Требует обслуживания</small></article>
+      </div>
+
+      <section class="panel" id="equipment">
+        <div class="panel-heading"><div><div class="eyebrow">РЕЕСТР</div><h2>Оборудование</h2><p>Список оборудования, зарегистрированного в системе.</p></div><span class="count-chip" id="visibleCount">0 записей</span></div>
+        <div class="toolbar"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Поиск по названию или инвентарному номеру..."></label><select id="statusFilter" aria-label="Фильтр по статусу"><option value="">Все статусы</option><option value="1">В наличии</option><option value="2">Выдано</option><option value="3">На ремонте</option><option value="4">Списано</option></select></div>
+        <div class="table-wrap"><table><thead><tr><th>ОБОРУДОВАНИЕ</th><th>ИНВЕНТАРНЫЙ №</th><th>КАТЕГОРИЯ</th><th>СТАТУС</th><th>СОСТОЯНИЕ</th><th>ДАТА ПОКУПКИ</th></tr></thead><tbody id="equipmentTable"><tr><td colspan="6" class="empty-state">Загружаем реестр...</td></tr></tbody></table></div>
+        <div class="table-footer"><span id="tableSummary">Загрузка данных</span><button class="text-button" id="refreshButton">↻ Обновить список</button></div>
+      </section>
+      <div class="notice"><span>ⓘ</span><p><b>Информация о системе</b><br>Сейчас подключён реестр оборудования. Управление сотрудниками, выдачей, возвратом и журналом операций появится после добавления соответствующих API-маршрутов.</p></div>
+      <footer>© 2026 EquipTrack <span>Внутренняя система учёта оборудования</span></footer>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="createModal" hidden>
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-heading"><div><div class="eyebrow">НОВАЯ ЗАПИСЬ</div><h2 id="modalTitle">Добавить оборудование</h2></div><button class="icon-button" id="closeCreate" aria-label="Закрыть">×</button></div>
+    <form id="createForm">
+      <label>Название оборудования<input name="name" required maxlength="200" placeholder="Например, Ноутбук Lenovo ThinkPad"></label>
+      <label>Инвентарный номер<input name="inventory_number" required maxlength="50" placeholder="Например, INV-0004"></label>
+      <div class="form-grid"><label>Категория<input name="category" maxlength="100" placeholder="Ноутбуки"></label><label>Дата покупки<input name="purchase_date" type="date"></label></div>
+      <div class="form-grid"><label>Статус<select name="current_status_id" required><option value="1">В наличии</option><option value="2">Выдано</option><option value="3">На ремонте</option><option value="4">Списано</option></select></label><label>Состояние<select name="current_condition_id" required><option value="1">Новое</option><option value="2" selected>Рабочее</option><option value="3">С незначительными дефектами</option><option value="4">Неисправное</option></select></label></div>
+      <div class="form-error" id="formError" role="alert"></div>
+      <div class="modal-actions"><button type="button" class="button button-quiet" id="cancelCreate">Отмена</button><button type="submit" class="button button-primary" id="saveEquipment">Сохранить запись</button></div>
+    </form>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/static/js/api.js"></script><script src="/static/js/dashboard.js"></script>
+</body>
+</html>
